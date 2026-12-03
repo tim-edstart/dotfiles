@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Prints the Claude desktop app's Code sidebar: pinned sessions, then each custom group, in sidebar order.
+set -euo pipefail
+
+APP="$HOME/Library/Application Support/Claude"
+CONFIG="$APP/claude_desktop_config.json"
+SESSIONS="$APP/claude-code-sessions"
+
+session_line() {
+  local file
+  file=$(find "$SESSIONS" -name "$1.json" -print -quit)
+  if [[ -z $file ]]; then
+    printf '0\t(no session file for %s)\t\n' "$1"
+    return
+  fi
+  jq -r '[(.lastActivityAt // 0), (.title // "(untitled)"), (if .isArchived then "archived" else "" end)] | @tsv' "$file"
+}
+
+print_numbered() {
+  local n=0 when
+  while IFS=$'\t' read -r last_activity_ms title status; do
+    n=$((n + 1))
+    when=-
+    if ((last_activity_ms > 0)); then
+      when=$(TZ=Australia/Sydney date -r $((last_activity_ms / 1000)) '+%a %-d %b %-I:%M%p')
+    fi
+    printf '  %2d. %-55s %-18s %s\n' "$n" "$title" "$when" "$status"
+  done
+}
+
+echo "Pinned"
+jq -r '.preferences.epitaxyPrefs["starred-local-code-sessions"][]' "$CONFIG" |
+  while read -r id; do session_line "$id"; done | print_numbered
+
+# Groups list newest activity first, as the sidebar sorts them
+jq -r '.preferences.epitaxyPrefs["dframe-group-scopes"] | keys[]' "$CONFIG" | while read -r scope; do
+  jq -r --arg scope "$scope" \
+    '.preferences.epitaxyPrefs["dframe-code-sections"][$scope].sections // [] | sort_by(.order)[] | select(.kind == "manual") | [.id, .name] | @tsv' "$CONFIG" |
+    while IFS=$'\t' read -r group_id group_name; do
+      echo
+      echo "$group_name"
+      jq -r --arg scope "$scope" --arg group "$group_id" \
+        '.preferences.epitaxyPrefs["dframe-group-scopes"][$scope].assignments | to_entries[] | select(.value == $group) | .key | sub("^code:"; "")' "$CONFIG" |
+        while read -r id; do session_line "$id"; done | sort -t$'\t' -k1,1nr | print_numbered
+    done
+done
