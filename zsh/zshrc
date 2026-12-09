@@ -126,3 +126,43 @@ for p in /opt/homebrew/share/powerlevel10k /usr/local/share/powerlevel10k "$HOME
   [ -r "$p/powerlevel10k.zsh-theme" ] && { source "$p/powerlevel10k.zsh-theme"; break; }
 done
 [ -f "$HOME/.p10k.zsh" ] && source "$HOME/.p10k.zsh"
+(~/bin/stay-awake.sh >/dev/null 2>&1 &) 2>/dev/null
+
+# --- To auto cd into the right worktree branch
+_git_co_cd() {
+  _GIT_CO_FROM=$PWD
+  cd "$1" && _GIT_CO_TO=$PWD && echo "→ $1"
+}
+
+git() {
+  if [[ $1 == (co|checkout|switch) && $# -eq 2 ]]; then
+    local branch=$2
+    if [[ $branch == - ]]; then
+      # Back to where the last jump came from; each worktree's own @{-1} doesn't know about jumps
+      if [[ -n $_GIT_CO_FROM && $PWD == $_GIT_CO_TO ]]; then
+        _git_co_cd "$_GIT_CO_FROM"
+        return
+      fi
+      branch=$(command git rev-parse --abbrev-ref @{-1} 2>/dev/null) || { command git "$@"; return; }
+    fi
+    local wt=$(command git worktree list --porcelain | awk -v b="branch refs/heads/$branch" \
+      '/^worktree /{p=substr($0,10)} $0==b{print p; exit}')
+    if [[ -n $wt ]]; then
+      _git_co_cd "$wt"
+      return
+    fi
+    local main
+    # Branch not checked out anywhere: switch in the main checkout, not this worktree
+    if command git show-ref -q --verify "refs/heads/$branch" || command git show-ref -q --verify "refs/remotes/origin/$branch"; then
+      main=$(command git worktree list --porcelain | awk '/^worktree /{print substr($0,10); exit}')
+    fi
+    if [[ -n $main && $main != $(command git rev-parse --show-toplevel) ]]; then
+      _git_co_cd "$main"
+    else
+      unset _GIT_CO_TO
+    fi
+    command git $1 "$branch"
+    return
+  fi
+  command git "$@"
+}
