@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Deletes language server indexes that no checkout has used for a week. kotlin-lsp and jdtls keep
+# one index per checkout (kotlin-lsp about 1.6 GB each), and nothing removes it with its worktree.
+# nvim runs this in the background at most once a day.
+#
+#   lsp-cache-prune        delete them
+#   lsp-cache-prune -n     only list them
+set -euo pipefail
+
+dry=${1:-}
+days=7
+
+for index in "$HOME/Library/Caches/JetBrains/IntelliJServer/workspaces"/* "$HOME/.cache/nvim/jdtls/workspace"/*; do
+  [ -d "$index" ] || continue
+  [ -n "$(find "$index" -mtime -"$days" -print -quit)" ] && continue
+  lsof -t +D "$index" >/dev/null 2>&1 && continue  # a server left open for days still holds it
+  echo "$(du -sh "$index" | cut -f1)	$index"
+  [ "$dry" = -n ] || rm -rf "$index"
+done

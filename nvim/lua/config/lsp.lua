@@ -1106,11 +1106,21 @@ function M._setup_kotlin_lsp()
 end
 
 
+-- kotlin-lsp and jdtls keep an index per checkout that outlives its worktree; drop week-old ones daily.
+function M._prune_lsp_caches()
+  local stamp = vim.fn.stdpath('state') .. '/lsp-cache-pruned'
+  if os.time() - vim.fn.getftime(stamp) < 24 * 60 * 60 then return end
+  vim.fn.writefile({}, stamp)
+  vim.system({ vim.fn.expand('~/.dotfiles/bin/lsp-cache-prune') }, { detach = true })
+end
+
+
 -- Entrypoint
 function M.setup_lsp()
   M._setup_mason()
   M._setup_lspconfig()
   M._setup_kotlin_lsp()
+  M._prune_lsp_caches()
   M._setup_diagnostic()
   M._setup_lsp_keymap()
   M._setup_lsp_commands()
