@@ -502,17 +502,10 @@ lsp_setup_opts['yamlls'] = {
 }
 
 lsp_setup_opts['jdtls'] = function()
-  -- The platform monorepo (servers/) targets JVM 21, but the default `java` on
-  -- PATH may be older (e.g. homebrew JDK 11) which cannot launch jdtls.
-  -- Resolve a JDK 21 from the standard macOS location for both the jdtls
-  -- launcher and the Gradle import.
-  local java_home = nil
-  if vim.fn.executable('/usr/libexec/java_home') == 1 then
-    local out = vim.fn.systemlist({ '/usr/libexec/java_home', '-v', '21' })
-    if vim.v.shell_error == 0 then
-      java_home = vim.trim(out[1] or '')
-    end
-  end
+  -- The same JDK 21 as mise, kotlin-lsp and ~/.gradle/gradle.properties: Gradle reuses a daemon
+  -- only on the JVM it started on, and /usr/libexec/java_home picked a different JDK 21.
+  local java_home = vim.fn.expand('~/.local/share/mise/installs/java/corretto-21')
+  if vim.fn.isdirectory(java_home) == 0 then java_home = nil end
   local util = require('lspconfig.util')
   return {
     -- Prefer the root of the whole Gradle build (settings.gradle[.kts]) over a
@@ -532,12 +525,18 @@ lsp_setup_opts['jdtls'] = function()
     end,
     cmd_env = java_home and { JAVA_HOME = java_home } or nil,
     settings = {
-      java = java_home and {
-        configuration = {
+      java = {
+        configuration = java_home and {
           runtimes = { { name = 'JavaSE-21', path = java_home, default = true } },
+        } or nil,
+        -- Keep .project/.classpath/.settings out of the checkout, and don't build into bin/:
+        -- both left hundreds of untracked files in the platform repo.
+        import = {
+          generatesMetadataFilesAtProjectRoot = false,
+          gradle = java_home and { java = { home = java_home } } or nil,
         },
-        import = { gradle = { java = { home = java_home } } },
-      } or nil,
+        autobuild = { enabled = false },
+      },
     },
   }
 end

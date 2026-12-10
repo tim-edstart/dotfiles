@@ -40,7 +40,10 @@ if [ -f "$HOME/google-cloud-sdk/completion.zsh.inc" ]; then . "$HOME/google-clou
 
 # --- nvm (kept for projects that still expect it; mise reads .nvmrc too) ---
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+# --no-use: resolving the default alias took 4-5 s of every shell's start. The newest installed
+# node goes on PATH instead, which is what the "node" default alias picked.
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" --no-use
+path=($NVM_DIR/versions/node/*(NnOn[1])/bin $path)
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
 # --- Terminal and tmux pane titles: the directory, then "dir ❯ command" while one runs ---
