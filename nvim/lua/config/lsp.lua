@@ -522,6 +522,14 @@ lsp_setup_opts['jdtls'] = function()
       return util.root_pattern('settings.gradle', 'settings.gradle.kts', 'pom.xml', 'build.xml')(fname)
         or util.root_pattern('build.gradle', 'build.gradle.kts', '.git')(fname)
     end,
+    -- One index per checkout: with lspconfig's single shared -data folder, opening another
+    -- worktree threw away the last one's index and re-imported the whole Gradle build.
+    on_new_config = function(config, root)
+      local data = ('%s/jdtls/workspace/%s'):format(vim.fn.stdpath('cache'), (root:gsub('/', '%%')))
+      config.cmd = vim.list_extend({}, config.cmd)
+      config.cmd[vim.fn.index(config.cmd, '-data') + 2] = data
+      config.init_options = vim.tbl_extend('force', config.init_options or {}, { workspace = data })
+    end,
     cmd_env = java_home and { JAVA_HOME = java_home } or nil,
     settings = {
       java = java_home and {
