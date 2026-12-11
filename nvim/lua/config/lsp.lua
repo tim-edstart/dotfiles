@@ -1043,11 +1043,12 @@ function M._setup_kotlin_lsp()
     update(e.bang and { '--force' } or {}, restart)
   end, { bang = true, desc = 'Install the latest kotlin-lsp build and restart the server (! reinstalls the same build)' })
 
-  -- kotlin-lsp doesn't run Lombok, so `repayment.date` resolves to the package-private
-  -- field instead of the generated getDate() and is flagged, though Gradle compiles it.
+  -- kotlin-lsp doesn't run Lombok, so `repayment.date` resolves to the private or
+  -- package-private field instead of the generated getDate() and is flagged, though
+  -- Gradle compiles it.
   local function drop_lombok_false_errors(diagnostics)
     return vim.tbl_filter(function(d)
-      return not d.message:find("^Cannot access 'field .-': it is package%-private")
+      return not d.message:find("^Cannot access 'field .-': it is [%a%-]*private")
     end, diagnostics or {})
   end
   local handlers = {
