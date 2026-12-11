@@ -148,7 +148,7 @@ function M.setup_lualine()
       globalstatus = use_global_statusline,
 
       -- https://github.com/shadmansaleh/lualine.nvim/blob/master/THEMES.md
-      theme = 'onedark'
+      theme = 'solarized_light'
     },
     -- see $VIMPLUG/lualine.nvim/lua/lualine/config.lua
     -- see $VIMPLUG/lualine.nvim/lua/lualine/components
@@ -161,8 +161,8 @@ function M.setup_lualine()
         { custom_components.asyncrun_status },
       },
       lualine_c = {
-        { custom_components.neotree_path, color = { fg = '#87afdf' } },
-        { 'filename', path = 1, color = { fg = '#eeeeee' } },
+        { custom_components.neotree_path, color = 'Directory' },
+        { 'filename', path = 1 },
         { custom_components.lsp_context, fmt = truncate(180, 60, 100, true) },
       },
       lualine_x = {
@@ -197,7 +197,7 @@ function M.setup_winbar()
   if not use_global_statusline then
     return false
   end
-  vim.api.nvim_set_hl(0, 'lualine_winbar_filename', { fg = '#c92a2a', bg = '#eeeeee', bold = true })
+  vim.api.nvim_set_hl(0, 'lualine_winbar_filename', { link = 'TabLineSel' })
 
   -- Define winbar using lualine components (see lualine.config.apply_configuration)
   local winbar_config = {
@@ -214,7 +214,7 @@ function M.setup_winbar()
     },
     inactive_sections = {
       lualine_w = {
-        { 'vim.fn.winnr()', color = { fg = '#eeeeee' } },
+        { 'vim.fn.winnr()' },
         { custom_components.gitobject_bufname },
         { 'filename', path = 1,
           fmt = truncate(80, 20, nil, true) },

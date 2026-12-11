@@ -21,7 +21,7 @@ is missing, and any file it replaces is kept as `<file>.bak-<timestamp>`. Secret
 `install.sh --no-deps` links configs and plugins without touching packages.
 
 Pick **MesloLGS NF** as the terminal font if the prompt shows boxes. On macOS the
-installer sets it in iTerm2 along with the IntelliJ Dark colours (`bin/iterm2-theme`).
+installer sets it in iTerm2 along with the Better Solarized Light colours (`bin/iterm2-theme`).
 
 ## Daily use
 
@@ -59,11 +59,13 @@ Each git worktree is its own project: its runs, logs and tmux windows (named
 | &nbsp;&nbsp;`ready` | a command that succeeds once the task can be used (the port opening is often too early) |
 | &nbsp;&nbsp;`port` | `dev` refuses to start the task while something else listens there, and names the checkout running it |
 | &nbsp;&nbsp;`needs` | checks that must pass first; a failing one stops the start with its fix |
-| `[checks.x]` | `desc`, `test` (exit 0 = fine; runs after sourcing `~/.zshrc.local`), `fix` (what to do), and either `ask` (a variable `dev doctor` asks for and saves to `~/.zshrc.local`; `secret = true` hides typing) or `run` (a command it offers to run; `wait` seconds to re-check) |
+| `[checks.x]` | `desc`, `test` (exit 0 = fine; runs after sourcing `~/.zshrc.local`), `fix` (what to do), and either `ask` (a variable `dev doctor` asks for and saves to `~/.zshrc.local`; `secret = true` hides typing) or `run` (a command it offers to run; `wait` seconds to re-check; `auto = true` runs it unasked when a task that needs it starts) |
+| `[sets.x]` | `tasks` (started together by `dev x`, stopped by `dev stop x`), `desc`, `prepare` (a command run once first). Starting a set first stops its tasks in every checkout of the repo; tasks with `ready` (shared ones like Postgres) keep running |
 | `[hints.x]` | `match` (a regex) and `say`: printed under a task that fails when its output matches; `\1` inserts a group |
 
 Opening nvim, or `:cd`, in a project with failing checks shows one notification listing
-them; `:DevDoctor` opens `dev doctor` in a floating terminal.
+them; `:DevDoctor` opens `dev doctor` in a floating terminal. `:Dev <args>` runs `dev` in
+a floating terminal for the checkout of the file you're editing (tab completes tasks).
 
 ### Edstart platform
 
@@ -71,20 +73,27 @@ them; `:DevDoctor` opens `dev doctor` in a floating terminal.
 Desktop installed and running, JDK 21, the two Maven keys (it asks; ask another platform
 developer for them), the Postgres container on 54329 (made by Gradle's `startPostgres`),
 the `edstart` database (empty, or load a dev dump with `./gradlew :tools:importDbClone`),
-pnpm and each checkout's `node_modules`.
+pnpm and each checkout's front-end packages. Packages older than the lockfile are
+reinstalled when a front end starts, and Vite's cache is cleared with them.
+
+**`dev standard`** (or `:Dev standard` from a file in any worktree) runs everything:
+Postgres, every server, admin and both portals. It stops them wherever they were running,
+builds all servers once, then starts each in its own tmux window, so the ports open within
+about a minute. `dev stop standard` stops them.
 
 | Task | Port | |
 |---|---|---|
 | `db` | 54329 | the Docker Postgres, found by port whatever the container is called (`dev/projects/platform/pg`) |
-| `admin`, `apply`, `calc`, `login`, `platform`, `workflow` | 8019, 8017, 8013, 8012, 8024, 8025 | servers; each starts `db` first and waits until Postgres answers |
-| `admin-ui`, `portal`, `partner-portal` | 8011, 8021, – | front ends (`pnpm dev`) |
+| `admin`, `apply`, `calc`, `eddy`, `gateway`, `login`, `platform`, `workflow` | 8019, 8017, 8013, 8027, 8026, 8012, 8024, 8025 | servers; each starts `db` first and waits until Postgres answers |
+| `admin-ui`, `portal`, `partner-portal` | 8011, 8021, 8022 | front ends (`pnpm dev`) |
+| `standard` | | the set of all of the above |
 | `compile`, `test`, `lint` | | Gradle; `dev test -- --tests '*SomeTest*'` |
 
 Every server task connects to the Docker Postgres as `postgres`, whatever `~/.zshrc.local`
 says, and runs on mise's Corretto 21. Only one checkout can run a given server at a time,
 because the ports are fixed; `dev` says which checkout to stop. When a task fails, the
 lines under it say what the output points to (a missing setting, wrong Maven keys, the
-wrong Java, Postgres down, a port held outside `dev`, Kotlin out of memory).
+wrong Java, Postgres down, a port held outside `dev`, Kotlin out of memory, a stale library copy in `build/libs/thirdparty`).
 
 ### Finding your way in nvim
 

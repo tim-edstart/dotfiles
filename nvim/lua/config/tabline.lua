@@ -30,18 +30,16 @@ end
 
 M.setup_xtabline = function()
   require("utils.rc_utils").RegisterHighlights(function()
-    -- background filler
-    highlight('XTFill',       { bg = '#21212e' })
+    highlight('XTFill',       { link = 'TabLineFill' })
     -- selected (the current buffer)
-    highlight('XTNumSel',     { bg = '#1f2c3d', fg = 'white', bold = true })
-    highlight('XTSelect',     { bg = '#ffffff', fg = '#c92a2a', bold = true })
+    highlight('XTNumSel',     { link = 'TabLineSel' })
+    highlight('XTSelect',     { link = 'TabLineSel' })
     -- buffer: currently shown in other window
-    highlight('XTNum',        { bg = 'black',   fg = 'white', })
-    highlight('XTVisible',    { bg = '#cccccc', fg = '#a01a1a' })
+    highlight('XTNum',        { link = 'TabLine' })
+    highlight('XTVisible',    { link = 'PmenuSel' })
     -- buffer: loaded but hidden (including tabs)
-    highlight('XTHidden',     { bg = '#333333', fg = '#d9d9d9' })
-    highlight('XTHiddenMod',  { bg = '#333333', fg = '#af0000' })
-
+    highlight('XTHidden',     { link = 'TabLine' })
+    highlight('XTHiddenMod',  { link = 'DiagnosticError' })
     highlight('XTCorner',     { link = 'Special' })
     highlight('XTSpecial',    { link = 'XTExtra' })
   end)

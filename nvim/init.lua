@@ -104,11 +104,11 @@ end
 do
   -- Colorscheme needs to be called AFTER plugins are loaded,
   -- because of the different plugin loading mechanism and order.
-  -- NOTE: while we can simply do 'colorscheme intellij-dark', this will trigger lazy.nvim to
+  -- NOTE: while we can simply do 'colorscheme better-solarized-light', this will trigger lazy.nvim to
   -- invoke a ColorschemePre event and wastes ~10ms. But we still need to trigger 'Colorscheme'.
   vim.cmd [[
-   noautocmd colorscheme intellij-dark
-   doautocmd ColorScheme intellij-dark
+   noautocmd colorscheme better-solarized-light
+   doautocmd ColorScheme better-solarized-light
   ]]
 end
 
@@ -125,6 +125,7 @@ _require 'config.commands'
 _require 'config.statuscolumn'
 require('config.tmux_blame').setup()  -- cursor-line blame in the tmux status bar
 require('config.dev').setup()  -- :DevDoctor, and a warning when this project's setup is broken
+require('config.handbook').setup()  -- ,k: the most used shortcuts
 
 require 'config.folding'
 

@@ -29,7 +29,6 @@ M.setup_sign = function()
   require("utils.rc_utils").RegisterHighlights(function()
     vim.cmd [[
       hi DapBreakpoint   guifg=#e03131  ctermfg=Red
-      hi DapCurrentLine  guibg=#304577
       hi def link DapBreakpointCondition DapBreakpoint
       hi def link DapBreakpointRejected  DapBreakpoint
     ]]

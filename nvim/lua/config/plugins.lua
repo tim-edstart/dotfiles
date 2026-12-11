@@ -60,7 +60,7 @@ require("lazy").setup(PLUGIN_SPEC, {
   },
   install = {
     missing = true,
-    colorscheme = {"intellij-dark"},
+    colorscheme = {"better-solarized-light"},
   },
   ui = {
     wrap = true,

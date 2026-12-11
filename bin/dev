@@ -161,6 +161,10 @@ def toml_value(v):
 
 # --- project and tasks --------------------------------------------------------
 
+def state_dir(root):
+    return STATE_ROOT / f"{root.name}-{hashlib.sha1(str(root).encode()).hexdigest()[:8]}"
+
+
 class Project:
     def __init__(self, cwd=None):
         cwd = Path(cwd or os.getcwd()).resolve()
@@ -168,8 +172,7 @@ class Project:
         self.main = self.main_checkout(self.root)
         self.worktree = "" if self.main == self.root else self.root.name
         self.name = self.root.name
-        slug = hashlib.sha1(str(self.root).encode()).hexdigest()[:8]
-        self.state = STATE_ROOT / f"{self.name}-{slug}"
+        self.state = state_dir(self.root)
         (self.state / "runs").mkdir(parents=True, exist_ok=True)
         (self.state / "logs").mkdir(parents=True, exist_ok=True)
         self.tasks = self.load_tasks()
@@ -211,6 +214,8 @@ class Project:
                 self.hints.update(data.get("hints", {}))
                 for name, t in data.get("tasks", {}).items():
                     tasks[name] = self.task(name, dict(t, env={**env, **t.get("env", {})}), src.name)
+                for name, t in data.get("sets", {}).items():
+                    tasks[name] = self.task(name, {"cmd": "", "after": t["tasks"], "env": env, "group": "sets", **t}, src.name)
         local = self.root / ".dev.toml"
         if local.exists():
             for name, t in parse_toml(local.read_text()).get("tasks", {}).items():
@@ -222,6 +227,8 @@ class Project:
             die(f"task {name} in {source} has no cmd")
         return {
             "name": name,
+            "set": "tasks" in t,
+            "prepare": t.get("prepare", ""),
             "cmd": t["cmd"].strip(),
             "cwd": str((self.root / t.get("cwd", ".")).resolve()),
             "desc": t.get("desc", ""),
@@ -418,8 +425,14 @@ def preflight(project, task, free_wait=0):
 def check_needs(project, task):
     for need in task["needs"]:
         check = project.checks.get(need) or die(f"{task['name']} needs check {need}, which {task['source']} doesn't define")
-        if not check_passes(project, check):
-            die(f"{task['name']} can't start: {check['desc']}\n  fix: {check['fix']}\n  or run: dev doctor")
+        if check_passes(project, check):
+            continue
+        if check.get("auto") and check.get("run"):
+            print(c("33", f"{check['desc']}; fixing that before {task['name']} starts:") + f" {check['run']}", flush=True)
+            run_fix(project, check)
+            if check_passes(project, check):
+                continue
+        die(f"{task['name']} can't start: {check['desc']}\n  fix: {check['fix']}\n  or run: dev doctor")
 
 
 def wait_ready(project, task, timeout=120):
@@ -446,7 +459,17 @@ def start(project, task, args=None, seen=None, free_wait=0):
     if run and run["status"] == "running":
         print(f"{task['name']} is already running (pid {run['pid']}, since {ago(run['started'])}); dev open {task['name']}")
         return
-    preflight(project, task, free_wait)
+    if task["set"]:
+        for name in task["after"]:
+            check_needs(project, project.tasks.get(name) or die(f"{task['name']} lists {name}, which is not a task here"))
+        stop_set(project, task, everywhere=True)
+        if task["prepare"]:
+            print(f"{c('1', task['name'])}: {task['prepare']}", flush=True)
+            if subprocess.run([os.environ.get("SHELL", "/bin/sh"), "-c", task["prepare"]], cwd=project.root,
+                              env=dict(os.environ, **task["env"])).returncode:
+                die(f"{task['name']}: that failed, so nothing was started")
+    else:
+        preflight(project, task, free_wait)
     for dep in task.get("after", []):
         if dep not in project.tasks:
             die(f"{task['name']} runs after {dep}, which is not a task here")
@@ -457,6 +480,8 @@ def start(project, task, args=None, seen=None, free_wait=0):
         if not (dep_run and dep_run["status"] == "running"):
             start(project, dep_task, seen=seen)
         wait_ready(project, dep_task)
+    if task["set"]:
+        return print(c("32", f"{task['name']} started") + f"; dev shows them, dev stop {task['name']} stops them")
     check_needs(project, task)
     ensure_session()
     cmd = task["cmd"] + (" " + " ".join(shlex.quote(a) for a in args) if args else "")
@@ -534,6 +559,10 @@ def check_passes(project, check):
                           env=dict(os.environ, **project.env), capture_output=True).returncode == 0
 
 
+def run_fix(project, check):
+    subprocess.run([os.environ.get("SHELL", "/bin/sh"), "-c", check["run"]], cwd=project.root, env=dict(os.environ, **project.env))
+
+
 def save_secret(name, value):
     """Set `export NAME=value` in the secrets file, replacing an earlier line for NAME."""
     lines = SECRETS.read_text().splitlines() if SECRETS.exists() else []
@@ -570,7 +599,7 @@ def cmd_doctor(project, quiet):
                 save_secret(ch["ask"], value)
         elif ch.get("run"):
             if input(f"  run: {c('36', ch['run'])}\n  go? [Y/n] ").strip().lower() in ("", "y", "yes"):
-                subprocess.run([os.environ.get("SHELL", "/bin/sh"), "-c", ch["run"]], cwd=project.root, env=dict(os.environ, **project.env))
+                run_fix(project, ch)
         deadline = time.time() + int(ch.get("wait", 0))
         while not (ok := check_passes(project, ch)) and time.time() < deadline:
             time.sleep(2)
@@ -582,7 +611,30 @@ def cmd_doctor(project, quiet):
         sys.exit(1)
 
 
+def checkouts(project):
+    """Every checkout of this repo: the main one and each worktree."""
+    out = run_out(["git", "-C", str(project.root), "worktree", "list", "--porcelain"])
+    return [Path(l[len("worktree "):]) for l in out.splitlines() if l.startswith("worktree ")] or [project.root]
+
+
+def stop_set(project, task, everywhere=False):
+    """Stop a set's tasks; shared ones with a `ready` check (Postgres) keep running."""
+    names = [n for n in task["after"] if not project.tasks.get(n, {}).get("ready")]
+    for root in checkouts(project) if everywhere else [project.root]:
+        if not (state_dir(root) / "runs").is_dir():
+            continue
+        other = project if root == project.root else Project(root)
+        for name in names:
+            run = other.load_run(name)
+            if run and run["status"] == "running" and alive(run.get("pid")):
+                cmd_stop(other, name, quiet=True)
+                print(f"stopped {name}" + (f" in {root.name}" if other is not project else ""))
+
+
 def cmd_stop(project, name, quiet=False):
+    task = project.tasks.get(name)
+    if task and task["set"]:
+        return stop_set(project, task)
     run = project.load_run(name)
     if not (run and run["status"] == "running"):
         if not quiet:
@@ -602,7 +654,8 @@ def cmd_stop(project, name, quiet=False):
             os.killpg(pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-    print(f"stopped {name}")
+    if not quiet:
+        print(f"stopped {name}")
 
 
 def listening_ports(pgid):
@@ -622,6 +675,11 @@ def status_rows(project):
         task = project.tasks.get(name)
         run = runs.get(name)
         group = (task or {}).get("group", "") or ("ad hoc" if not task else "")
+        if task and task["set"]:
+            up = sum(1 for n in task["after"] if runs.get(n, {}).get("status") == "running")
+            state = c("32" if up == len(task["after"]) else "2", f"{up}/{len(task['after'])} running")
+            rows.append((group, name, state, "-", "-", "", c("2", task["desc"])))
+            continue
         if not run:
             rows.append((group, name, c("2", "never"), "-", "-", "", c("2", (task or {}).get("desc", ""))))
             continue

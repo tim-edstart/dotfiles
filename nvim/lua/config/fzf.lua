@@ -164,8 +164,8 @@ function M.setup_fzf()
   ---https://github.com/ibhagwan/fzf-lua#highlights
   require("utils.rc_utils").RegisterHighlights(function()
     vim.cmd [[
-      hi!      FzfLuaNormal guibg=#151b21
-      hi!      FzfLuaPmenu  guibg=#151515
+      hi! link FzfLuaNormal NormalFloat
+      hi! link FzfLuaPmenu  Pmenu
       hi! link FzfLuaBorder FzfLuaNormal
     ]]
   end)

@@ -272,38 +272,26 @@ M.comparators = {
 -- Highlights with bordered completion window (GH-224, GH-472)
 function M.apply_highlight()
   vim.cmd [[
-    " Dark background, and white-ish foreground
-    highlight! CmpPmenu         guibg=#242a30
-    highlight! CmpPmenuBorder   guibg=#242a30
-    highlight! CmpItemAbbr      guifg=#eeeeee
-    highlight! CmpItemMenuDefault   guifg=white
-    " gray
-    highlight! CmpItemAbbrDeprecated    guibg=NONE gui=strikethrough guifg=#808080
-    " fuzzy matching
-    highlight! CmpItemAbbrMatch         guibg=NONE guifg=#f03e3e gui=bold
-    highlight! CmpItemAbbrMatchFuzzy    guibg=NONE guifg=#fd7e14 gui=bold
+    highlight! link CmpPmenu                 Pmenu
+    highlight! link CmpPmenuBorder           FloatBorder
+    highlight! link CmpItemAbbrMatch         PmenuMatch
+    highlight! link CmpItemAbbrMatchFuzzy    PmenuMatch
 
-    " Item Kinds. defaults to CmpItemKind (#cc5de8)
+    " Item kinds take the colour of the syntax they complete
     " see $VIMPLUG/nvim-cmp/lua/cmp/types/lsp.lua
-    " {✅Class, ✅Module, ✅Interface, Struct, ✅Function, ✅Method, ✅Constructor,
-    "  ✅Variable, ✅Property, Field, ✅Unit, Value, Enum, EnumMember, Event,
-    "  ✅Keyword, Color, File, Reference, Folder, Constant, Operator, TypeParameter,
-    "  ✅Snippet, ✅Text}
-
-    " see SemshiGlobal
-    highlight!      CmpItemKindModule        guibg=NONE guifg=#FF7F50
-    highlight!      CmpItemKindClass         guibg=NONE guifg=#FFAF00
-    highlight! link CmpItemKindStruct        CmpItemKindClass
-    highlight!      CmpItemKindVariable      guibg=NONE guifg=#9CDCFE
-    highlight!      CmpItemKindProperty      guibg=NONE guifg=#9CDCFE
-    highlight!      CmpItemKindFunction      guibg=NONE guifg=#C586C0
-    highlight! link CmpItemKindConstructor   CmpItemKindFunction
-    highlight! link CmpItemKindMethod        CmpItemKindFunction
-    highlight!      CmpItemKindKeyword       guibg=NONE guifg=#FF5FFF
-    highlight!      CmpItemKindText          guibg=NONE guifg=#D4D4D4
-    highlight!      CmpItemKindUnit          guibg=NONE guifg=#D4D4D4
-    highlight!      CmpItemKindConstant      guibg=NONE guifg=#409F31
-    highlight!      CmpItemKindSnippet       guibg=NONE guifg=#E3E300
+    highlight! link CmpItemKindModule        Type
+    highlight! link CmpItemKindClass         Type
+    highlight! link CmpItemKindStruct        Type
+    highlight! link CmpItemKindVariable      Identifier
+    highlight! link CmpItemKindProperty      Identifier
+    highlight! link CmpItemKindFunction      Function
+    highlight! link CmpItemKindConstructor   Function
+    highlight! link CmpItemKindMethod        Function
+    highlight! link CmpItemKindKeyword       Keyword
+    highlight! link CmpItemKindText          Comment
+    highlight! link CmpItemKindUnit          Comment
+    highlight! link CmpItemKindConstant      Constant
+    highlight! link CmpItemKindSnippet       Special
   ]]
 end
 

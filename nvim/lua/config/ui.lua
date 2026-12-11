@@ -62,7 +62,7 @@ function M.setup_notify()
     end)(),
     timeout = 3000,
     fps = 60,
-    background_colour = "#000000",
+    background_colour = "Normal",
   })
 
   --- @class config.ui.notify.Config: notify.Config
@@ -163,7 +163,7 @@ function M.setup_quickui()
   -- to correctly override the highlight
   require "utils.rc_utils".RegisterHighlights(function()
     vim.cmd [[
-      hi! QuickPreview guibg=#262d2d
+      hi! link QuickPreview NormalFloat
     ]]
   end)
 end

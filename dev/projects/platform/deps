@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# A front end's node_modules, kept in step with its pnpm-lock.yaml.
+#
+#   deps current DIR   exit 0 if DIR/node_modules was installed from today's DIR/pnpm-lock.yaml
+#   deps install DIR   install from the lockfile and clear Vite's cache, which outlives an
+#                      install and keeps serving the old packages
+#
+# --ignore-scripts: node-sass 9 publishes no Apple Silicon binary and can't build from
+# source, so a full install always fails on a Mac. Nothing local uses node-sass (Vite uses sass).
+set -euo pipefail
+dir=${2:?usage: deps current|install DIR}
+stamp="$dir/node_modules/.dev-lockfile-sha"
+sha() { shasum "$dir/pnpm-lock.yaml" | cut -d' ' -f1; }
+
+case "$1" in
+  current) [[ -f "$stamp" && "$(cat "$stamp")" == "$(sha)" ]] ;;
+  install)
+    rm -rf "$dir"/projects/*/node_modules/.vite
+    (cd "$dir" && npx -y pnpm@8.5.1 install --frozen-lockfile --ignore-scripts --config.confirmModulesPurge=false)
+    sha > "$stamp" ;;
+  *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

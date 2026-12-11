@@ -69,16 +69,18 @@ fix = "The front ends pin pnpm 8.5.1."
 run = "npm install -g pnpm@8.5.1"
 
 [checks.admin-deps]
-desc = "This checkout's admin front end has no node_modules"
-test = "[ -d admin/node_modules ]"
-fix = "Every worktree needs its own install. --frozen-lockfile keeps pnpm-lock.yaml unchanged."
-run = "cd admin && npx -y pnpm@8.5.1 install --frozen-lockfile"
+desc = "This checkout's admin front end packages are missing or older than admin/pnpm-lock.yaml"
+test = '"$DEV_FILES/deps" current admin'
+fix = "Every worktree needs its own install, and again after each lockfile change. Installs from the lockfile without changing it."
+run = '"$DEV_FILES/deps" install admin'
+auto = true  # tasks that need it reinstall before starting
 
 [checks.web-deps]
-desc = "This checkout's customer portal has no node_modules"
-test = "[ -d web/node_modules ]"
-fix = "Every worktree needs its own install. --frozen-lockfile keeps pnpm-lock.yaml unchanged."
-run = "cd web && npx -y pnpm@8.5.1 install --frozen-lockfile"
+desc = "This checkout's customer portal packages are missing or older than web/pnpm-lock.yaml"
+test = '"$DEV_FILES/deps" current web'
+fix = "Every worktree needs its own install, and again after each lockfile change. Installs from the lockfile without changing it."
+run = '"$DEV_FILES/deps" install web'
+auto = true  # tasks that need it reinstall before starting
 
 # --- hints: printed under a task that fails, when its output matches -----------------
 
@@ -101,6 +103,10 @@ say = "another process holds this server's port. dev refuses to start in that ca
 [hints.db]
 match = 'Connection to localhost:\d+ refused|role "\w+" does not exist|database "\w+" does not exist'
 say = "the server couldn't use Postgres. Run dev doctor."
+
+[hints.stale-thirdparty]
+match = 'NoSuchMethodError: .*au\.com\.edstart'
+say = "an old copy of a library ran instead of today's: service jars list build/libs/thirdparty on their classpath. dev standard deletes those folders; or: find servers -path '*/build/libs/thirdparty' -prune -exec rm -rf {} +"
 
 [hints.kotlin-memory]
 match = 'Not enough memory to run compilation'
@@ -142,6 +148,24 @@ cwd = "servers"
 after = ["db"]
 group = "servers"
 port = 8013
+needs = ["java", "maven-key", "maven-secret", "edstart-db"]
+
+[tasks.eddy]
+desc = "Eddy server (the admin's AI assistant)"
+cmd = "./gradlew :services:eddy:run"
+cwd = "servers"
+after = ["db"]
+group = "servers"
+port = 8027
+needs = ["java", "maven-key", "maven-secret", "edstart-db"]
+
+[tasks.gateway]
+desc = "Gateway server"
+cmd = "./gradlew :services:gateway:run"
+cwd = "servers"
+after = ["db"]
+group = "servers"
+port = 8026
 needs = ["java", "maven-key", "maven-secret", "edstart-db"]
 
 [tasks.login]
@@ -215,4 +239,18 @@ desc = "Partner portal (pnpm dev)"
 cmd = "pnpm dev"
 cwd = "web/projects/partner-portal"
 group = "web"
+port = 8022
 needs = ["pnpm", "web-deps"]
+
+# --- sets: `dev standard` starts every task in one, `dev stop standard` stops them --------
+# Starting a set first stops its tasks in every checkout, so `dev standard` in a worktree
+# swaps the running stack over to that branch. Postgres is shared and keeps running.
+
+[sets.standard]
+desc = "Everything for local testing: Postgres, every server, admin and both portals"
+tasks = ["db", "admin", "apply", "calc", "eddy", "gateway", "login", "platform", "workflow", "admin-ui", "portal", "partner-portal"]
+# One build for every server first: eight Gradle builds compiling the same modules at once
+# use far more memory. Before it, drop build/libs/thirdparty: copies of the libraries made
+# when packaging a Docker image, which service jars list on their classpath, so a stale one
+# shadows today's code (workflow then dies with NoSuchMethodError).
+prepare = "find servers -path '*/build/libs/thirdparty' -prune -exec rm -rf {} + && cd servers && ./gradlew -q :services:admin:startScripts :services:apply:startScripts :services:calc:startScripts :services:eddy:startScripts :services:gateway:startScripts :services:login:startScripts :services:platform:startScripts :services:workflow:startScripts"

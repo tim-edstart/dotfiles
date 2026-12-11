@@ -33,7 +33,7 @@ function M.setup_bqf()
     vim.cmd [[
 
       " use more discernable colors
-      highlight!      BqfPreviewFloat       guibg=#1a2a31
+      highlight! link BqfPreviewFloat       NormalFloat
       highlight! link BqfPreviewBorder      BqfPreviewFloat
       " do not highlight cursors in the preview window
       highlight! link BqfPreviewCursor      BqfPreviewFloat

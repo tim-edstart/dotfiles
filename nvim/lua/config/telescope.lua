@@ -46,7 +46,7 @@ function M.setup_telescope()
   }
   -- Highlights
   vim.cmd [[
-    hi TelescopePrompt guibg=#1a2a31
+    hi! link TelescopePrompt NormalFloat
   ]]
 end
 

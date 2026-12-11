@@ -101,7 +101,6 @@ function M.setup_neotree()
   require "utils.rc_utils".RegisterHighlights(function()
     vim.cmd [[
       hi link NeoTreeDirectoryName Directory
-      hi NeoTreeGitUntracked guifg=#E3DB88
       hi NeoTreeGitIgnored guifg=#acacac
     ]]
   end)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Give iTerm2's default profile the IntelliJ Dark palette, the MesloLGS NF font and the
+"""Give iTerm2's default profile the Better Solarized Light palette, the MesloLGS NF font and the
 Minimal window style. Goes through `defaults`, so a running iTerm2 keeps the change; new
 windows pick it up, existing ones after a restart. Re-running is harmless."""
 import plistlib
@@ -9,14 +9,14 @@ import tempfile
 
 DOMAIN = "com.googlecode.iterm2"
 FONT = "MesloLGS-NF-Regular 12"
-PALETTE = {  # IntelliJ Dark (New UI), with a darker background; matches nvim/colors/intellij-dark.lua
-    "Ansi 0 Color": "161719", "Ansi 1 Color": "F75464", "Ansi 2 Color": "6AAB73", "Ansi 3 Color": "E0BB65",
-    "Ansi 4 Color": "56A8F5", "Ansi 5 Color": "C77DBB", "Ansi 6 Color": "2AACB8", "Ansi 7 Color": "BCBEC4",
-    "Ansi 8 Color": "6F737A", "Ansi 9 Color": "FA6675", "Ansi 10 Color": "5FB865", "Ansi 11 Color": "F2C55C",
-    "Ansi 12 Color": "548AF7", "Ansi 13 Color": "D88FD0", "Ansi 14 Color": "35C0CC", "Ansi 15 Color": "DFE1E5",
-    "Background Color": "161719", "Foreground Color": "BCBEC4", "Bold Color": "DFE1E5",
-    "Cursor Color": "CED0D6", "Cursor Text Color": "161719", "Cursor Guide Color": "202125",
-    "Selection Color": "214283", "Selected Text Color": "DFE1E5", "Link Color": "56A8F5", "Badge Color": "F2C55C",
+PALETTE = {  # Better Solarized Light; matches nvim/colors/better-solarized-light.lua
+    "Ansi 0 Color": "073642", "Ansi 1 Color": "DC322F", "Ansi 2 Color": "859900", "Ansi 3 Color": "B58900",
+    "Ansi 4 Color": "268BD2", "Ansi 5 Color": "D33682", "Ansi 6 Color": "2AA198", "Ansi 7 Color": "EEE8D5",
+    "Ansi 8 Color": "586E75", "Ansi 9 Color": "CB4B16", "Ansi 10 Color": "586E75", "Ansi 11 Color": "657B83",
+    "Ansi 12 Color": "839496", "Ansi 13 Color": "6C71C4", "Ansi 14 Color": "93A1A1", "Ansi 15 Color": "EEE8D5",
+    "Background Color": "FDF6E3", "Foreground Color": "657B83", "Bold Color": "586E75",
+    "Cursor Color": "657B83", "Cursor Text Color": "FDF6E3", "Cursor Guide Color": "EEE8D5",
+    "Selection Color": "BFC1B6", "Selected Text Color": "586E75", "Link Color": "268BD2", "Badge Color": "B58900",
 }
 PROFILE = {
     "Normal Font": FONT, "Non Ascii Font": FONT, "Use Non-ASCII Font": False, "Draw Powerline Glyphs": True,
@@ -52,7 +52,7 @@ def main():
     with tempfile.NamedTemporaryFile(suffix=".plist", delete=False) as f:
         plistlib.dump(prefs, f)
     subprocess.run(["defaults", "import", DOMAIN, f.name], check=True)
-    print(f"iTerm2 profile '{default.get('Name', '?')}': IntelliJ Dark colours, {FONT}, minimal tabs. Open a new window to see it.")
+    print(f"iTerm2 profile '{default.get('Name', '?')}': Better Solarized Light colours, {FONT}, minimal tabs. Open a new window to see it.")
 
 
 if __name__ == "__main__":
